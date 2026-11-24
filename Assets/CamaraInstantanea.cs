@@ -57,6 +57,7 @@ public class CamaraInstantanea : MonoBehaviour
 
         // 2. Capturamos exactamente este fotograma en la RenderTexture
         camaraFotos.Render();
+        DetectarEntidadesEnFlash();
 
         // 3. Esperamos una décima de segundo y apagamos el flash
         yield return new WaitForSeconds(duracionFlash);
@@ -75,5 +76,32 @@ public class CamaraInstantanea : MonoBehaviour
 
         materialFoto.color = Color.white;
         puedeDisparar = true;
+    }
+
+    private void DetectarEntidadesEnFlash()
+    {
+        int mascaraEntidad = LayerMask.GetMask("Entidad");
+        // Busca entidades dentro de los 15 metros de alcance del flash
+        Collider[] objetivos = Physics.OverlapSphere(transform.position, 15f, mascaraEntidad);
+
+        foreach (Collider col in objetivos)
+        {
+            Vector3 centroMonstruo = col.bounds.center;
+            Vector3 direccion = (centroMonstruo - transform.position).normalized;
+
+            // Comprueba que esté dentro del ángulo frontal de la cámara
+            if (Vector3.Angle(transform.forward, direccion) < 40f)
+            {
+                // Comprueba que no haya una pared bloqueando el flash
+                if (!Physics.Linecast(transform.position, centroMonstruo, ~mascaraEntidad))
+                {
+                    IAEntidad ia = col.GetComponentInParent<IAEntidad>();
+                    if (ia != null)
+                    {
+                        ia.RecibirFlash(4f); // Paraliza al monstruo durante 4 segundos
+                    }
+                }
+            }
+        }
     }
 }
