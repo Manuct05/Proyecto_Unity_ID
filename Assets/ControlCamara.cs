@@ -8,9 +8,14 @@ public class ControlCamara : MonoBehaviour
     private float rotacionX = 0f;
     private float rotacionY = 0f;
 
-    void Start()
-    {
+    public float gravedad = -9.81f;
+    private float velocidadVertical = 0f;
+    private CharacterController controlador;
+
+    void Start(){
+        controlador = GetComponent<CharacterController>();
         Cursor.lockState = CursorLockMode.Locked;
+        Cursor.visible = false;
         Vector3 rotInicial = transform.localEulerAngles;
         rotacionX = rotInicial.x;
         rotacionY = rotInicial.y;
@@ -35,12 +40,22 @@ public class ControlCamara : MonoBehaviour
         derecha.y = 0f;
 
         Vector3 movimiento = (derecha.normalized * Input.GetAxis("Horizontal")) + (adelante.normalized * Input.GetAxis("Vertical"));
-        transform.position += Vector3.ClampMagnitude(movimiento, 1f) * velocidad * Time.deltaTime;
+        
+        movimiento= Vector3.ClampMagnitude(movimiento, 1f);
+
+        if(controlador.isGrounded && velocidadVertical < 0){
+            velocidadVertical = -2f; 
+        }
+        velocidadVertical += gravedad * Time.deltaTime;
+        movimiento.y = velocidadVertical;
+
+        controlador.Move(movimiento * velocidad * Time.deltaTime);
 
         // Pulsar Escape para volver a ver el puntero del ratón
         if (Input.GetKeyDown(KeyCode.Escape))
         {
             Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
         }
     }
 }
