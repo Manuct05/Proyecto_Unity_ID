@@ -1,61 +1,54 @@
 using UnityEngine;
 
+[RequireComponent(typeof(CharacterController))]
 public class ControlCamara : MonoBehaviour
 {
-    public float sensibilidad = 200f;
-    public float velocidad = 5f;
-
-    private float rotacionX = 0f;
-    private float rotacionY = 0f;
-
+    [Header("Movimiento y Cámara")]
+    public float velocidad = 4.5f;
+    public float sensibilidadRaton = 2f;
     public float gravedad = -9.81f;
-    private float velocidadVertical = 0f;
-    private CharacterController controlador;
 
-    void Start(){
-        controlador = GetComponent<CharacterController>();
+    private CharacterController controller;
+    private float rotacionX = 0f;
+    private float velocidadVertical = 0f;
+
+    void Start()
+    {
+        controller = GetComponent<CharacterController>();
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
-        Vector3 rotInicial = transform.localEulerAngles;
-        rotacionX = rotInicial.x;
-        rotacionY = rotInicial.y;
     }
 
     void Update()
     {
-        // Girar con el ratón
-        float mouseX = Input.GetAxis("Mouse X") * sensibilidad * Time.deltaTime;
-        float mouseY = Input.GetAxis("Mouse Y") * sensibilidad * Time.deltaTime;
+        // Si el juego está pausado (Victoria o Derrota), bloquea el movimiento
+        if (Time.timeScale == 0f) return;
+
+        // Rotación con el ratón
+        float mouseX = Input.GetAxis("Mouse X") * sensibilidadRaton;
+        float mouseY = Input.GetAxis("Mouse Y") * sensibilidadRaton;
 
         rotacionX -= mouseY;
-        rotacionX = Mathf.Clamp(rotacionX, -80f, 80f);
-        rotacionY += mouseX;
+        rotacionX = Mathf.Clamp(rotacionX, -85f, 85f);
 
-        transform.localRotation = Quaternion.Euler(rotacionX, rotacionY, 0f);
+        transform.localRotation = Quaternion.Euler(rotacionX, transform.localEulerAngles.y + mouseX, 0f);
 
-        // Caminar con WASD sin volar hacia arriba/abajo
-        Vector3 adelante = transform.forward;
-        adelante.y = 0f;
-        Vector3 derecha = transform.right;
-        derecha.y = 0f;
+        // Movimiento horizontal respetando paredes
+        float moverX = Input.GetAxis("Horizontal");
+        float moverZ = Input.GetAxis("Vertical");
 
-        Vector3 movimiento = (derecha.normalized * Input.GetAxis("Horizontal")) + (adelante.normalized * Input.GetAxis("Vertical"));
-        
-        movimiento= Vector3.ClampMagnitude(movimiento, 1f);
+        Vector3 direccion = (transform.right * moverX + transform.forward * moverZ);
+        direccion.y = 0f;
+        direccion.Normalize();
 
-        if(controlador.isGrounded && velocidadVertical < 0){
-            velocidadVertical = -2f; 
+        // Gravedad para bajar escaleras o rampas del edificio
+        if (controller.isGrounded && velocidadVertical < 0f)
+        {
+            velocidadVertical = -2f;
         }
         velocidadVertical += gravedad * Time.deltaTime;
-        movimiento.y = velocidadVertical;
 
-        controlador.Move(movimiento * velocidad * Time.deltaTime);
-
-        // Pulsar Escape para volver a ver el puntero del ratón
-        if (Input.GetKeyDown(KeyCode.Escape))
-        {
-            Cursor.lockState = CursorLockMode.None;
-            Cursor.visible = true;
-        }
+        Vector3 movimientoFinal = (direccion * velocidad) + (Vector3.up * velocidadVertical);
+        controller.Move(movimientoFinal * Time.deltaTime);
     }
 }

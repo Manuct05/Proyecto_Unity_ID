@@ -6,45 +6,38 @@ public class IAEntidad : MonoBehaviour
 {
     [Header("Objetivo y Distancias")]
     public Transform jugador;
-    public float rangoPersecucion = 15f;
-    public float radioPatrulla = 12f;
+    public float rangoPersecucion = 12f;
+    public float radioPatrulla = 16f;
 
-    [Header("Velocidades")]
+    [Header("Puntos de Patrulla (Para subir y bajar plantas)")]
+    public Transform[] puntosPatrulla;
+
+    [Header("Velocidades y Parada")]
     public float velocidadPatrulla = 2f;
-    public float velocidadPersecucion = 3f;
+    public float velocidadPersecucion = 2.6f;
+    public float distanciaAtaque = 1.4f;
 
-    [Header("Captura del jugador")]
-    public float distanciaCaptura =1.5f;
     private NavMeshAgent agente;
     private float tiempoAturdido = 0f;
-    private bool jugadorCapturado=false;
+    private float tiempoPatrullaActual = 0f;
+    private int indicePuntoActual = -1;
 
     void Start()
     {
         agente = GetComponent<NavMeshAgent>();
 
-        // Busca automáticamente la Main Camera si no la asignas a mano
         if (jugador == null && Camera.main != null)
         {
             jugador = Camera.main.transform;
         }
+
+        ElegirNuevoDestinoPatrulla();
     }
 
-    void Update(){
-        if(jugadorCapturado || jugador == null)  return;
-        
-        Vector3 posicionEntidad = transform.position;
-        Vector3 posicionJugador = jugador.position;
-        posicionEntidad.y = 0f;
-        posicionJugador.y = 0f;
-        float distancia = Vector3.Distance(posicionEntidad, posicionJugador);
-        
-        if(distancia <= distanciaCaptura){
-            CapturarJugador();
-            return;
-        }
-        // Si recibió un flash, permanece quieto hasta que pase el tiempo
-        if (tiempoAturdido > 0f){
+    void Update()
+    {
+        if (tiempoAturdido > 0f)
+        {
             tiempoAturdido -= Time.deltaTime;
             agente.isStopped = true;
             return;
@@ -52,55 +45,68 @@ public class IAEntidad : MonoBehaviour
 
         agente.isStopped = false;
 
-        if(distancia <= rangoPersecucion){
-            //Persigue al jugador
+        if (jugador != null && Vector3.Distance(transform.position, jugador.position) <= rangoPersecucion)
+        {
             agente.speed = velocidadPersecucion;
+            agente.stoppingDistance = distanciaAtaque;
             agente.SetDestination(jugador.position);
-        } 
-        else {
-            //Patrulla hacia puntos aleatorios del suelo azul
+        }
+        else
+        {
             agente.speed = velocidadPatrulla;
-            if (!agente.pathPending && agente.remainingDistance <= 0.6f)
+            agente.stoppingDistance = 0.3f;
+            tiempoPatrullaActual += Time.deltaTime;
+
+            bool haLlegado = !agente.pathPending && agente.remainingDistance <= agente.stoppingDistance + 0.25f;
+            bool tiempoAgotado = tiempoPatrullaActual >= 15f;
+
+            if (haLlegado || tiempoAgotado)
             {
-                Vector3 puntoAleatorio = ObtenerPuntoAleatorio(transform.position, radioPatrulla);
-                agente.SetDestination(puntoAleatorio);
+                ElegirNuevoDestinoPatrulla();
             }
         }
     }
 
-    private void CapturarJugador(){
-        jugadorCapturado = true;
+    private void ElegirNuevoDestinoPatrulla()
+    {
+        tiempoPatrullaActual = 0f;
 
-        agente.isStopped = true;
-        agente.ResetPath();
+        if (puntosPatrulla != null && puntosPatrulla.Length > 0)
+        {
+            int nuevoIndice = Random.Range(0, puntosPatrulla.Length);
+            if (puntosPatrulla.Length > 1 && nuevoIndice == indicePuntoActual)
+            {
+                nuevoIndice = (nuevoIndice + 1) % puntosPatrulla.Length;
+            }
 
-        if (GestorPartida.Instance != null){
-            GestorPartida.Instance.ReiniciarPartida();
+            indicePuntoActual = nuevoIndice;
+            if (puntosPatrulla[indicePuntoActual] != null)
+            {
+                agente.SetDestination(puntosPatrulla[indicePuntoActual].position);
+                return;
+            }
         }
 
-        //Muestra la pantalla de derrota
-        GestorUI gestorUI = FindFirstObjectByType<GestorUI>();
-        if (gestorUI != null){
-            gestorUI.MostrarDerrota();
-        }
-        else{
-            Debug.LogError("No se ha encontrado el GestorUI en la escena.");
-        }
-        Debug.Log("¡La entidad ha atrapado al jugador!");
+        Vector3 puntoAleatorio = ObtenerPuntoAleatorio(transform.position, radioPatrulla);
+        agente.SetDestination(puntoAleatorio);
     }
 
-    // Este método lo llamará CamaraInstantanea al sacar la foto
-    public void RecibirFlash(float duracionAturdimiento){
-        if(jugadorCapturado) return;
+    public void RecibirFlash(float duracionAturdimiento)
+    {
         tiempoAturdido = duracionAturdimiento;
         agente.isStopped = true;
         agente.ResetPath();
     }
 
-    private Vector3 ObtenerPuntoAleatorio(Vector3 origen, float radio){
-        Vector3 direccionAleatoria = Random.insideUnitSphere * radio + origen;
-        if (NavMesh.SamplePosition(direccionAleatoria, out NavMeshHit hit, radio, NavMesh.AllAreas)){
-            return hit.position;
+    private Vector3 ObtenerPuntoAleatorio(Vector3 origen, float radio)
+    {
+        for (int i = 0; i < 8; i++)
+        {
+            Vector3 direccionAleatoria = Random.insideUnitSphere * radio + origen;
+            if (NavMesh.SamplePosition(direccionAleatoria, out NavMeshHit hit, 3.5f, NavMesh.AllAreas))
+            {
+                return hit.position;
+            }
         }
         return origen;
     }
