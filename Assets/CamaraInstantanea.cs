@@ -20,6 +20,7 @@ public class CamaraInstantanea : MonoBehaviour
     [Header("Ajustes de Tiempo")]
     public float duracionFlash = 0.1f;
     public float tiempoRevelado = 2.0f;
+    public float tiempoEntreFotos = 2.0f;
 
     private Material materialFoto;
     private bool puedeDisparar = true;
@@ -47,7 +48,7 @@ public class CamaraInstantanea : MonoBehaviour
     {
         // Bloqueamos nuevos disparos hasta que termine de revelarse
         puedeDisparar = false;
-
+        float momentoDisparo = Time.time;
         if (sonidoObturador != null)
             sonidoObturador.Play();
 
@@ -75,6 +76,10 @@ public class CamaraInstantanea : MonoBehaviour
         }
 
         materialFoto.color = Color.white;
+        float tiempoRestante= tiempoEntreFotos - (Time.time - momentoDisparo);
+        if (tiempoRestante > 0){
+            yield return new WaitForSeconds(tiempoRestante);
+        }
         puedeDisparar = true;
     }
 
