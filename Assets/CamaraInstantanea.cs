@@ -1,5 +1,6 @@
 using System.Collections;
 using UnityEngine;
+using UnityEngine.EventSystems;
 
 public class CamaraInstantanea : MonoBehaviour
 {
@@ -38,7 +39,7 @@ public class CamaraInstantanea : MonoBehaviour
     void Update()
     {
         // Clic izquierdo del ratón (0)
-        if (Input.GetMouseButtonDown(0) && puedeDisparar)
+        if (Time.timeScale > 0f && !EventSystem.current.IsPointerOverGameObject() && Input.GetMouseButtonDown(0) && puedeDisparar)
         {
             StartCoroutine(ProcesoFoto());
         }
