@@ -861,7 +861,7 @@ Camera:
   m_Depth: -1
   m_CullingMask:
     serializedVersion: 2
-    m_Bits: 4294967295
+    m_Bits: 55
   m_RenderingPath: -1
   m_TargetTexture: {fileID: 0}
   m_TargetDisplay: 0
@@ -7095,8 +7095,20 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 330585546}
     - target: {fileID: 830717878047505152, guid: 4de83ee42593d4d4d9d06f4553bd917f, type: 3}
+      propertyPath: radioPatrulla
+      value: 15
+      objectReference: {fileID: 0}
+    - target: {fileID: 830717878047505152, guid: 4de83ee42593d4d4d9d06f4553bd917f, type: 3}
+      propertyPath: distanciaAtaque
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 830717878047505152, guid: 4de83ee42593d4d4d9d06f4553bd917f, type: 3}
       propertyPath: alturaMaximaPiso
       value: 2.8
+      objectReference: {fileID: 0}
+    - target: {fileID: 830717878047505152, guid: 4de83ee42593d4d4d9d06f4553bd917f, type: 3}
+      propertyPath: rangoPersecucion
+      value: 28
       objectReference: {fileID: 0}
     - target: {fileID: 949779326334168135, guid: 4de83ee42593d4d4d9d06f4553bd917f, type: 3}
       propertyPath: m_Name
